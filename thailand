@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>清邁行程規劃器</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F4F0EA;
+  --surface: #FDFAF6;
+  --border: #E0D8CC;
+  --border2: #C8BFB0;
+  --ink: #1A1714;
+  --ink2: #5A524A;
+  --ink3: #9A9088;
+  --terracotta: #B8633C;
+  --terracotta-bg: #FBF0EB;
+  --forest: #3A5C3E;
+  --forest-bg: #EBF3EC;
+  --gold: #A07828;
+  --gold-bg: #FBF4E6;
+  --violet: #5A4A8A;
+  --violet-bg: #F0EDFB;
+  --sky: #2A5A8A;
+  --sky-bg: #E8F0FB;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--ink);
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 20px; height: 52px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  overflow-x: auto;
+}
+.nav-logo { font-family: 'Playfair Display', serif; font-size: 15px; color: #E8D8B0; font-weight: 500; white-space: nowrap; margin-right: 4px; }
+.nav-tabs { display: flex; gap: 2px; }
+.nav-tab { padding: 6px 12px; border-radius: 20px; border: none; background: transparent; color: rgba(255,255,255,0.35); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: all .18s; white-space: nowrap; }
+.nav-tab.active { background: rgba(255,255,255,0.1); color: #fff; }
+.nav-tab.d-jungle.active { color: #7ECF9A; }
+.nav-tab.d-temple.active { color: #E8C870; }
+.nav-tab.d-oldcity.active { color: #A0C8F0; }
+.nav-tab.d-diy.active { color: #F0A0C0; }
+
+.layout { max-width: 1080px; margin: 0 auto; padding: 20px 16px 60px; display: grid; grid-template-columns: 1fr 310px; gap: 20px; align-items: start; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+
+.day-panel { display: none; }
+.day-panel.active { display: block; }
+
+.day-switcher { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+.dsw { flex: 1; min-width: 120px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; font-family: 'DM Sans', sans-serif; text-align: left; transition: all .16s; }
+.dsw-tag { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; font-weight: 500; margin-bottom: 3px; }
+.dsw-name { font-size: 13px; font-weight: 500; color: var(--ink); }
+.dsw.jungle .dsw-tag { color: var(--forest); } .dsw.jungle:hover,.dsw.jungle.on { border-color: var(--forest); }
+.dsw.temple .dsw-tag { color: var(--gold); } .dsw.temple:hover,.dsw.temple.on { border-color: var(--gold); }
+.dsw.oldcity .dsw-tag { color: var(--sky); } .dsw.oldcity:hover,.dsw.oldcity.on { border-color: var(--sky); }
+.dsw.diy .dsw-tag { color: var(--terracotta); } .dsw.diy:hover,.dsw.diy.on { border-color: var(--terracotta); }
+
+.dhead { margin-bottom: 18px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); position: relative; overflow: hidden; }
+.dhead::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; }
+.dp-jungle .dhead::before { background: var(--forest); }
+.dp-temple .dhead::before { background: var(--gold); }
+.dp-oldcity .dhead::before { background: var(--sky); }
+.dp-diy .dhead::before { background: var(--terracotta); }
+.dhead-ey { font-size: 10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink3); margin-bottom:4px; }
+.dhead-title { font-family:'Playfair Display',serif; font-size:19px; font-weight:500; color:var(--ink); margin-bottom:5px; }
+.dhead-desc { font-size:13px; color:var(--ink2); line-height:1.55; }
+
+.sec { margin-bottom: 16px; }
+.sec-head { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink3); font-weight:500; margin-bottom:8px; padding-bottom:7px; border-bottom:1px solid var(--border); }
+.sec-note { font-size:12px; color:#7A6020; margin-bottom:8px; padding:8px 12px; background:var(--gold-bg); border-radius:var(--radius-sm); border-left:3px solid var(--gold); }
+
+.cards { display: flex; flex-direction: column; gap: 7px; }
+.card { background:var(--surface); border:1.5px solid var(--border); border-radius:var(--radius); padding:13px 15px; cursor:pointer; transition:border-color .15s, background .15s; position:relative; overflow:hidden; }
+.card::after { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--border); transition:background .15s; }
+.card:hover { border-color: var(--border2); }
+.card.sel { border-color:var(--acc,var(--forest)); background:color-mix(in srgb,var(--acc,var(--forest)) 4%,var(--surface)); }
+.card.sel::after { background: var(--acc,var(--forest)); }
+
+.ci { display:flex; gap:11px; align-items:flex-start; }
+.cem { font-size:19px; line-height:1; flex-shrink:0; margin-top:2px; }
+.cbody { flex:1; min-width:0; }
+.cname { font-size:14px; font-weight:500; color:var(--ink); margin-bottom:3px; }
+.cmeta { font-size:12px; color:var(--ink3); line-height:1.5; }
+.cright { flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+.cprice { font-size:13px; font-weight:500; color:var(--ink); white-space:nowrap; }
+.cprice .u { font-size:10px; color:var(--ink3); font-weight:400; }
+.chk { width:20px; height:20px; border-radius:50%; border:1.5px solid var(--border2); display:flex; align-items:center; justify-content:center; transition:all .15s; flex-shrink:0; }
+.card.sel .chk { background:var(--acc,var(--forest)); border-color:var(--acc,var(--forest)); }
+.chk svg { display:none; }
+.card.sel .chk svg { display:block; }
+
+.tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; }
+.tag { font-size:10px; padding:2px 8px; border-radius:20px; font-weight:500; }
+.tg { background:var(--forest-bg); color:var(--forest); }
+.tt { background:var(--gold-bg); color:var(--gold); }
+.tb { background:var(--sky-bg); color:var(--sky); }
+.tv { background:var(--violet-bg); color:var(--violet); }
+.tr { background:var(--terracotta-bg); color:var(--terracotta); }
+
+.links { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+.blink { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; color:var(--sky); text-decoration:none; padding:3px 9px; border-radius:20px; background:var(--sky-bg); border:1px solid #C0D4F0; transition:background .13s; }
+.blink:hover { background:#D4E8FF; }
+
+.tip { margin-top:7px; padding:7px 10px; background:var(--gold-bg); border-radius:var(--radius-sm); font-size:11px; color:#7A6020; line-height:1.55; display:none; }
+.card.sel .tip { display:block; }
+
+.or { display:flex; align-items:center; gap:8px; margin:5px 0; }
+.or span { font-size:10px; color:var(--ink3); letter-spacing:.05em; white-space:nowrap; background:var(--bg); padding:0 6px; }
+.or::before,.or::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* sidebar */
+.sidebar { position:sticky; top:62px; }
+.scard { background:var(--surface); border:1.5px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.shead { background:var(--ink); padding:15px 17px; }
+.shead h3 { font-family:'Playfair Display',serif; font-size:16px; color:#fff; margin-bottom:2px; }
+.shead p { font-size:11px; color:rgba(255,255,255,.38); }
+.sbody { padding:15px 17px; }
+
+.totblock { text-align:center; padding:14px 0 12px; border-bottom:1px solid var(--border); margin-bottom:12px; }
+.totlabel { font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink3); margin-bottom:3px; }
+.totnum { font-family:'Playfair Display',serif; font-size:34px; font-weight:700; color:var(--ink); line-height:1; }
+.totnum .cur { font-size:15px; vertical-align:super; font-weight:500; }
+.tottwd { font-size:11px; color:var(--ink3); margin-top:3px; }
+
+.bdown { display:flex; flex-direction:column; }
+.br { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--border); font-size:12px; }
+.br:last-child { border-bottom:none; }
+.brl { color:var(--ink3); }
+.brl.on { color:var(--ink); font-weight:500; }
+.brv { font-weight:500; }
+.brv.dim { color:var(--ink3); font-weight:400; font-size:11px; }
+
+.slist { margin-top:12px; display:flex; flex-direction:column; gap:5px; }
+.si { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink); }
+.sd { width:5px; height:5px; border-radius:50%; flex-shrink:0; background:var(--terracotta); }
+.sp { margin-left:auto; color:var(--ink3); font-size:11px; white-space:nowrap; }
+.sempty { font-size:12px; color:var(--ink3); text-align:center; padding:12px 0; font-style:italic; }
+
+.fixbox { background:var(--bg); border-radius:var(--radius-sm); padding:10px 12px; margin-top:11px; }
+.fixlabel { font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink3); margin-bottom:6px; font-weight:500; }
+.fixrow { display:flex; justify-content:space-between; font-size:11px; color:var(--ink3); padding:3px 0; }
+
+.cta { width:100%; margin-top:12px; padding:11px; background:var(--terracotta); color:#fff; border:none; border-radius:var(--radius-sm); font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; cursor:pointer; transition:background .16s; }
+.cta:hover { background:#9A5030; }
+.cta.ok { background:var(--forest); }
+
+@keyframes bump { 0%{transform:scale(.97)} 60%{transform:scale(1.02)} 100%{transform:scale(1)} }
+.bump { animation:bump .2s ease; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">清邁 · 行程規劃</div>
+  <div class="nav-tabs">
+    <button class="nav-tab d-jungle active" onclick="sw('jungle')">🌿 Day 1 叢林</button>
+    <button class="nav-tab d-temple" onclick="sw('temple')">🛕 Day 2 寺廟</button>
+    <button class="nav-tab d-oldcity" onclick="sw('oldcity')">🏮 Day 3 古城</button>
+    <button class="nav-tab d-diy" onclick="sw('diy')">👘 Day 4–5 DIY</button>
+  </div>
+</nav>
+
+<div class="layout">
+<div>
+
+  <div class="day-switcher">
+    <button class="dsw jungle on" onclick="sw('jungle')"><div class="dsw-tag">Day 1 · Outdoor</div><div class="dsw-name">🌿 叢林冒險日</div></button>
+    <button class="dsw temple" onclick="sw('temple')"><div class="dsw-tag">Day 2 · Sacred</div><div class="dsw-name">🛕 寺廟巡禮日</div></button>
+    <button class="dsw oldcity" onclick="sw('oldcity')"><div class="dsw-tag">Day 3 · Wander</div><div class="dsw-name">🏮 古城市集日</div></button>
+    <button class="dsw diy" onclick="sw('diy')"><div class="dsw-tag">Day 4–5 · DIY</div><div class="dsw-name">👘 泰服體驗日</div></button>
+  </div>
+
+  <!-- JUNGLE -->
+  <div class="day-panel dp-jungle active" id="p-jungle">
+    <div class="dhead">
+      <div class="dhead-ey">Day 1 · Jungle Adventure</div>
+      <div class="dhead-title">叢林冒險日</div>
+      <div class="dhead-desc">清邁北部山區有泰國最密集的叢林戶外設施。選一個主行程全天投入，下午可疊加補充體驗。</div>
+    </div>
+    <div class="sec">
+      <div class="sec-head">主行程（擇一）</div>
+      <div class="sec-note">三個選項各有特色，建議只選一個全天玩透</div>
+      <div class="cards">
+        <div class="card" id="c-gibbon" style="--acc:#3A5C3E" onclick="tog('c-gibbon')">
+          <div class="ci">
+            <div class="cem">🦧</div>
+            <div class="cbody">
+              <div class="cname">Flight of the Gibbon — 叢林飛索</div>
+              <div class="cmeta">泰國最具口碑的叢林飛索，在1,500年古雨林中 15 條鋼索 + 吊橋 + 速降，ACCT 國際安全認證，有機會看到野生長臂猿。含接送 + 午餐，約 6 小時全天行程。</div>
+              <div class="tags"><span class="tag tg">雨林飛索</span><span class="tag tg">ACCT認證</span><span class="tag tg">含接送</span><span class="tag tg">含午餐</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.klook.com/activity/922-flight-of-the-gibbon-chiang-mai/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Klook 預訂</a>
+              </div>
+              <div class="tip">建議選最早班（清晨出發），長臂猿早上最活躍！位於 Mae Kampong，距市區約 1 小時。</div>
+            </div>
+            <div class="cright"><div class="cprice">฿3,900<span class="u">/人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+        <div class="or"><span>或選</span></div>
+        <div class="card" id="c-skyline" style="--acc:#3A5C3E" onclick="tog('c-skyline')">
+          <div class="ci">
+            <div class="cem">⚡</div>
+            <div class="cbody">
+              <div class="cname">Skyline Jungle Luge — 天際線飛索 + 叢林滑車</div>
+              <div class="cmeta">21 條飛索含最長 900m + 全泰最長 2,100m 叢林 Luge Kart 滑車 + 大型鞦韆 + 高空走道，刺激程度更強，約 3–4 小時。位於 Doi Saket 山區保護區。</div>
+              <div class="tags"><span class="tag tg">飛索</span><span class="tag tg">叢林滑車</span><span class="tag tg">大型鞦韆</span></div>
+              <div class="links">
+                <a class="blink" href="https://skylinejungleluge.com/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>官網預訂</a>
+                <a class="blink" href="https://akgotour.com/font/ticket_item.php?ticket_id=131" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>AK Travel 台灣代訂</a>
+              </div>
+              <div class="tip">下午結束後可順遊 Doi Saket 附近網紅咖啡廳，是清邁秘境放鬆好選擇。</div>
+            </div>
+            <div class="cright"><div class="cprice">฿3,500<span class="u">/人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+        <div class="or"><span>或選</span></div>
+        <div class="card" id="c-pongyang" style="--acc:#3A5C3E" onclick="tog('c-pongyang')">
+          <div class="ci">
+            <div class="cem">🎢</div>
+            <div class="cbody">
+              <div class="cname">Pongyang 叢林飛越樂園（飛索 + 雲霄飛車 + 垂降）</div>
+              <div class="cmeta">Mae Rim 山區綜合叢林樂園：36 平台叢林飛索 + 1km 木軌雲霄飛車（時速 40km）+ Quick Jump 叢林垂降。最適合拍影片，含接送。</div>
+              <div class="tags"><span class="tag tg">飛索</span><span class="tag tg">雲霄飛車</span><span class="tag tg">垂降</span><span class="tag tg">拍片首選</span></div>
+              <div class="links">
+                <a class="blink" href="https://goplaytravel.com.tw/product/pongyang-jungle-coaster-zipline-camp/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>曼谷幫 NT$1,800/人</a>
+              </div>
+              <div class="tip">三個裡面叢林雲霄飛車是最獨特的，下午可加碼象園半日，組成超充實戶外全日。</div>
+            </div>
+            <div class="cright"><div class="cprice">฿2,200<span class="u">/人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head">下午補充活動（可疊加）</div>
+      <div class="cards">
+        <div class="card" id="c-atv" style="--acc:#1A6A3A" onclick="tog('c-atv')">
+          <div class="ci">
+            <div class="cem">🏍️</div>
+            <div class="cbody">
+              <div class="cname">ATV 越野 + 秘境瀑布 + 竹筏漂流</div>
+              <div class="cmeta">Joy Your Trip 3 合 1 半日：ATV 越野穿叢林 → 秘境瀑布戲水 → Mae Wang 河竹筏漂流（沿途可見大象！）含午餐，約半天。</div>
+              <div class="tags"><span class="tag tg">ATV</span><span class="tag tg">瀑布</span><span class="tag tg">竹筏</span><span class="tag tg">含午餐</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.klook.com/zh-TW/activity/3916-atv-quad-biking-chiang-mai/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Klook 預訂</a>
+              </div>
+              <div class="tip">竹筏段必濕，穿可濕衣服 + 涼鞋。雨季水量大更刺激！</div>
+            </div>
+            <div class="cright"><div class="cprice">฿1,500<span class="u">/人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+        <div class="card" id="c-elehalf" style="--acc:#1A6A3A" onclick="tog('c-elehalf')">
+          <div class="ci">
+            <div class="cem">🐘</div>
+            <div class="cbody">
+              <div class="cname">倫理象園（半日下午場）</div>
+              <div class="cmeta">Into the Wild 或 Ethical Elephant by Big Boy，無騎象，餵食 + 觀察 + 解說。適合搭配叢林主行程下午加碼，含接送，約 3–4 小時。</div>
+              <div class="tags"><span class="tag tg">倫理友善</span><span class="tag tg">含接送</span><span class="tag tg">大象體驗</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.klook.com/zh-TW/activity/2613-ethical-elephant-sanctuary-chiang-mai/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Klook 預訂</a>
+              </div>
+            </div>
+            <div class="cright"><div class="cprice">฿1,400<span class="u">/人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEMPLE -->
+  <div class="day-panel dp-temple" id="p-temple">
+    <div class="dhead">
+      <div class="dhead-ey">Day 2 · Sacred Sites</div>
+      <div class="dhead-title">寺廟巡禮日</div>
+      <div class="dhead-desc">包車早出發前往素帖山，下午回程順遊素帖寺，傍晚回古城吃晚餐。可加入古寺特別體驗。</div>
+    </div>
+    <div class="sec">
+      <div class="sec-head">主景點</div>
+      <div class="cards">
+        <div class="card" id="c-doiint" style="--acc:#A07828" onclick="tog('c-doiint')">
+          <div class="ci">
+            <div class="cem">⛰️</div>
+            <div class="cbody">
+              <div class="cname">素帖山（茵他儂）國家公園</div>
+              <div class="cmeta">泰國最高峰 2,565m，含包車 + 入場費。Sirithan 瀑布 + 國王皇后雙塔 + Kew Mae Pan 高山健行步道（3km 雲海）。雨季瀑布水量最壯觀，全天行程。</div>
+              <div class="tags"><span class="tag tt">最高峰</span><span class="tag tt">瀑布健行</span><span class="tag tt">含包車</span><span class="tag tt">全天</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.klook.com/zh-TW/activity/3199-doi-inthanon-national-park-chiang-mai/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Klook 含包車預訂</a>
+                <a class="blink" href="https://www.kkday.com/zh-tw/product/11027" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>KKday 預訂</a>
+              </div>
+              <div class="tip">山頂比市區低約 10°C，帶薄外套！Kew Mae Pan 步道需加購門票（200 THB/人），六月雨季雲霧最美。</div>
+            </div>
+            <div class="cright"><div class="cprice">฿3,200<span class="u">/2人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+        <div class="card" id="c-doisut" style="--acc:#A07828" onclick="tog('c-doisut')">
+          <div class="ci">
+            <div class="cem">🛕</div>
+            <div class="cbody">
+              <div class="cname">素帖寺 Wat Phra That Doi Suthep（雙龍寺）</div>
+              <div class="cmeta">清邁最著名金頂寺廟，從市區搭紅條車約 30 分鐘。306 階龍梯（或搭纜車），俯瞰清邁市全景。建議素帖山回程下山順遊，傍晚光線最美。</div>
+              <div class="tags"><span class="tag tt">金頂寺廟</span><span class="tag tt">全景俯瞰</span></div>
+              <div class="links">
+                <a class="blink" href="https://maps.app.goo.gl/WatDoiSuthep" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Google Maps</a>
+              </div>
+              <div class="tip">進寺需著長褲，門口可免費租圍裙。建議素帖山行程包含這站，讓包車司機安排回程順遊。</div>
+            </div>
+            <div class="cright"><div class="cprice">฿400<span class="u">/2人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head">加碼寺廟體驗</div>
+      <div class="cards">
+        <div class="card" id="c-monkchat" style="--acc:#A07828" onclick="tog('c-monkchat')">
+          <div class="ci">
+            <div class="cem">🙏</div>
+            <div class="cbody">
+              <div class="cname">Monk Chat — 僧侶文化交流</div>
+              <div class="cmeta">柴迪龍寺或清邁大學每週開放 Monk Chat，與年輕僧侶用英文對話，了解泰北佛教文化。下午 1–5pm，免費但建議小額捐獻。</div>
+              <div class="tags"><span class="tag tt">文化體驗</span><span class="tag tt">免費</span><span class="tag tt">下午場</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.google.com/maps/place/Wat+Chedi+Luang" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>柴迪龍寺 Maps</a>
+              </div>
+            </div>
+            <div class="cright"><div class="cprice">฿0<span class="u"> 免費</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+        <div class="card" id="c-wumong" style="--acc:#A07828" onclick="tog('c-wumong')">
+          <div class="ci">
+            <div class="cem">🌿</div>
+            <div class="cbody">
+              <div class="cname">悟孟寺 Wat Umong（森林禪意古寺）</div>
+              <div class="cmeta">13 世紀古寺，被茂密森林環繞，磚砌地道通道 + 大型佛塔，氛圍完全不同於市區金碧輝煌寺廟，清幽靜謐。免費入場，與素帖寺可同天安排。</div>
+              <div class="tags"><span class="tag tt">秘境古寺</span><span class="tag tt">森林氛圍</span><span class="tag tt">免費</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.google.com/maps/place/Wat+Umong" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Google Maps</a>
+              </div>
+            </div>
+            <div class="cright"><div class="cprice">฿0<span class="u"> 免費</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OLD CITY -->
+  <div class="day-panel dp-oldcity" id="p-oldcity">
+    <div class="dhead">
+      <div class="dhead-ey">Day 3 · Old City Wander</div>
+      <div class="dhead-title">古城漫遊 + 市集日</div>
+      <div class="dhead-desc">上午咖啡廳散步逛寺廟，下午泡市集，晚上夜市掃街。建議安排在週六或週日最理想。</div>
+    </div>
+    <div class="sec">
+      <div class="sec-head">上午：古城散策</div>
+      <div class="cards">
+        <div class="card" id="c-oldwalk" style="--acc:#2A5A8A" onclick="tog('c-oldwalk')">
+          <div class="ci">
+            <div class="cem">☕</div>
+            <div class="cbody">
+              <div class="cname">古城咖啡廳 + 塔佩門 + 帕辛寺早晨</div>
+              <div class="cmeta">Tha Phae Gate 塔佩門 → 帕辛寺（清邁最大佛寺）→ 古城內特色咖啡廳。上午人少光線好，拍古城建築的最佳時段。推薦 Akha Ama Coffee。</div>
+              <div class="tags"><span class="tag tb">古城散步</span><span class="tag tb">咖啡廳</span><span class="tag tb">免費</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.google.com/maps/place/Tha+Phae+Gate" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>塔佩門 Maps</a>
+              </div>
+            </div>
+            <div class="cright"><div class="cprice">฿0<span class="u"> 免費</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head">市集（可多選）</div>
+      <div class="cards">
+        <div class="card" id="c-jingjai" style="--acc:#2A5A8A" onclick="tog('c-jingjai')">
+          <div class="ci">
+            <div class="cem">🎨</div>
+            <div class="cbody">
+              <div class="cname">真心市集 Jing Jai Farmer's Market</div>
+              <div class="cmeta">清邁最受年輕人喜愛的文青週末市集，手工藝品、亞麻衣物、藤編包、有機蔬果，商品設計感強。週六日早上 6am–1pm，建議 9–11am 去人潮最集中。</div>
+              <div class="tags"><span class="tag tb">文青市集</span><span class="tag tb">手工藝</span><span class="tag tb">週末限定</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.google.com/maps/place/Jing+Jai+Market" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Google Maps</a>
+              </div>
+            </div>
+            <div class="cright"><div class="cprice">฿0<span class="u"> 免費</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+        <div class="card" id="c-sunday" style="--acc:#2A5A8A" onclick="tog('c-sunday')">
+          <div class="ci">
+            <div class="cem">🏮</div>
+            <div class="cbody">
+              <div class="cname">週日夜市 Sunday Walking Street</div>
+              <div class="cmeta">僅週日 17:00–22:00，沿 Rachadamnoen 路綿延 1km+，手工藝 + 服飾 + 街頭美食。傍晚 6pm 全場靜止播泰國國歌，是很特別的文化體驗。</div>
+              <div class="tags"><span class="tag tb">僅週日</span><span class="tag tb">夜市</span><span class="tag tb">街頭美食</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.google.com/maps/place/Sunday+Walking+Street+Chiang+Mai" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Google Maps</a>
+              </div>
+            </div>
+            <div class="cright"><div class="cprice">฿0<span class="u"> 免費</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+        <div class="card" id="c-wualai" style="--acc:#2A5A8A" onclick="tog('c-wualai')">
+          <div class="ci">
+            <div class="cem">🏺</div>
+            <div class="cbody">
+              <div class="cname">週六夜市 Wua Lai Walking Street</div>
+              <div class="cmeta">僅週六 18:00–23:00，以銀器工藝品聞名，是清邁最有在地味道的夜市。按摩最低 150 THB/小時，燒烤 + 果汁超便宜，離古城非常近。</div>
+              <div class="tags"><span class="tag tb">僅週六</span><span class="tag tb">銀器</span><span class="tag tb">在地氛圍</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.google.com/maps/place/Wua+Lai+Road+Walking+Street" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Google Maps</a>
+              </div>
+            </div>
+            <div class="cright"><div class="cprice">฿0<span class="u"> 免費</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIY -->
+  <div class="day-panel dp-diy" id="p-diy">
+    <div class="dhead">
+      <div class="dhead-ey">Day 4–5 · DIY Experiences</div>
+      <div class="dhead-title">泰服 + 手作 DIY 日</div>
+      <div class="dhead-desc">每個都是值得花半天的精緻體驗。早上 + 下午可以各選一個，兩兩組合安排在不同天。</div>
+    </div>
+    <div class="sec">
+      <div class="sec-head">泰服拍照（強力推薦）</div>
+      <div class="cards">
+        <div class="card" id="c-thaidress" style="--acc:#B8633C" onclick="tog('c-thaidress')">
+          <div class="ci">
+            <div class="cem">👘</div>
+            <div class="cbody">
+              <div class="cname">Baan Orjao — 泰服租借 + 彩妝 + 攝影師</div>
+              <div class="cmeta">古城最人氣泰服店（評分 4.9 ⭐），含彩妝 + 髮型 + 服裝，攝影師帶你到塔佩門、帕辛寺、柴迪龍寺等 4–6 個取景點。4 小時後提供 150–250 張精選照片。</div>
+              <div class="tags"><span class="tag tr">泰服</span><span class="tag tr">彩妝髮型</span><span class="tag tr">專業攝影</span><span class="tag tr">4小時</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.klook.com/en-US/activity/28566-traditional-thai-costume-photography-experience-chiang-mai/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Klook 預訂</a>
+                <a class="blink" href="https://www.kkday.com/zh-tw/product/20236" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>KKday 預訂</a>
+              </div>
+              <div class="tip">訂最早場（9am）服裝選擇最多！選亮色系搭紅磚背景不會融入。穿可拆肩帶的內衣，鞋子自備大地色涼鞋最搭。</div>
+            </div>
+            <div class="cright"><div class="cprice">฿3,500<span class="u">/2人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head">手作 DIY 體驗（可疊加）</div>
+      <div class="cards">
+        <div class="card" id="c-cooking" style="--acc:#5A4A8A" onclick="tog('c-cooking')">
+          <div class="ci">
+            <div class="cem">🍜</div>
+            <div class="cbody">
+              <div class="cname">泰式料理課（Zabb E Lee 或 Passionfood）</div>
+              <div class="cmeta">兩家評分均 5.0 ⭐。早上先逛 Somphet 市場認識食材 → 廚房親手煮 4 道菜（綠咖哩 / 打拋豬 / 炒河粉 / 芒果糯米飯任選）→ 吃自己做的午餐。約 4 小時。</div>
+              <div class="tags"><span class="tag tv">料理 DIY</span><span class="tag tv">市場採買</span><span class="tag tv">含午餐</span><span class="tag tv">含接送</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.klook.com/zh-TW/activity/3203-thai-cooking-class-chiang-mai/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Klook · Zabb E Lee</a>
+                <a class="blink" href="https://www.kkday.com/zh-tw/product/20235" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>KKday · Passionfood</a>
+              </div>
+              <div class="tip">Zabb E Lee 含免費飯店接送，推薦優先選這家！建議提早 1 週預約。</div>
+            </div>
+            <div class="cright"><div class="cprice">฿2,400<span class="u">/2人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+        <div class="card" id="c-silver" style="--acc:#5A4A8A" onclick="tog('c-silver')">
+          <div class="ci">
+            <div class="cem">⚙️</div>
+            <div class="cbody">
+              <div class="cname">銀飾手作工坊（Silver Smithing Class）</div>
+              <div class="cmeta">親手敲打設計純銀戒指或手環，是清邁最特別的 DIY 體驗。約 2 小時，成品立即帶走。最適合情侶一起做對戒！古城區有多家工坊。</div>
+              <div class="tags"><span class="tag tv">銀飾製作</span><span class="tag tv">成品帶走</span><span class="tag tv">情侶推薦</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.klook.com/zh-TW/activity/19897-silver-smithing-experience-chiang-mai/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Klook 預訂</a>
+              </div>
+              <div class="tip">一起設計對戒或對環，帶回台灣是最好的旅遊紀念品！</div>
+            </div>
+            <div class="cright"><div class="cprice">฿1,200<span class="u">/2人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+        <div class="card" id="c-umbrella" style="--acc:#5A4A8A" onclick="tog('c-umbrella')">
+          <div class="ci">
+            <div class="cem">☂️</div>
+            <div class="cbody">
+              <div class="cname">Bo Sang 傘村 — 傳統紙傘彩繪 DIY</div>
+              <div class="cmeta">距市區 15 分鐘，親手彩繪清邁特色桑紙傘，可帶回家當裝飾或伴手禮。傘村同時可購買其他清邁特色工藝品，約 1–2 小時。</div>
+              <div class="tags"><span class="tag tv">傳統工藝</span><span class="tag tv">紙傘彩繪</span><span class="tag tv">帶回家</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.google.com/maps/place/Bo+Sang+Handicraft+Centre" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Google Maps</a>
+              </div>
+              <div class="tip">建議和料理課安排同天：早上料理課 → 下午搭車去傘村彩繪，兩個 DIY 完美組合一天搞定！</div>
+            </div>
+            <div class="cright"><div class="cprice">฿600<span class="u">/2人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+        <div class="card" id="c-soapflower" style="--acc:#5A4A8A" onclick="tog('c-soapflower')">
+          <div class="ci">
+            <div class="cem">🌺</div>
+            <div class="cbody">
+              <div class="cname">泰式香皂花雕刻 DIY</div>
+              <div class="cmeta">泰國傳統宮廷技藝，用甘油香皂雕成蓮花、玫瑰等花形。古城區多家工坊提供教學，約 1.5 小時，成品帶走，也是很有特色的伴手禮。</div>
+              <div class="tags"><span class="tag tv">香皂花</span><span class="tag tv">傳統工藝</span><span class="tag tv">伴手禮</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.klook.com/zh-TW/activity/19902-thai-soap-flower-carving-chiang-mai/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Klook 預訂</a>
+              </div>
+            </div>
+            <div class="cright"><div class="cprice">฿800<span class="u">/2人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head">倫理象園（全日版，含竹筏 + Pad Thai DIY）</div>
+      <div class="cards">
+        <div class="card" id="c-elefull" style="--acc:#3A5C3E" onclick="tog('c-elefull')">
+          <div class="ci">
+            <div class="cem">🐘</div>
+            <div class="cbody">
+              <div class="cname">倫理象園全日 — 觀象 + 竹筏漂流 + Pad Thai DIY</div>
+              <div class="cmeta">Into the Wild 或 Ethical Elephant by Big Boy 全日行程：觀察餵食大象 + Mae Wang 河竹筏漂流（沿途見象群）+ 親手做 Pad Thai 炒河粉。含接送 + 午餐，全天。</div>
+              <div class="tags"><span class="tag tg">全日體驗</span><span class="tag tg">竹筏</span><span class="tag tg">Pad Thai DIY</span><span class="tag tg">含接送</span></div>
+              <div class="links">
+                <a class="blink" href="https://www.klook.com/zh-TW/activity/2613-ethical-elephant-sanctuary-chiang-mai/" target="_blank" onclick="event.stopPropagation()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Klook 預訂</a>
+              </div>
+              <div class="tip">竹筏段全濕，帶換洗衣服 + 涼鞋！建議和泰服分開天安排，避免造型弄濕。</div>
+            </div>
+            <div class="cright"><div class="cprice">฿2,100<span class="u">/人</span></div><div class="chk"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="scard">
+    <div class="shead">
+      <h3>我的行程 · 費用</h3>
+      <p>2 人出遊 · 即時計算</p>
+    </div>
+    <div class="sbody">
+      <div class="totblock">
+        <div class="totlabel">已選活動費用合計</div>
+        <div class="totnum" id="totnum"><span class="cur">฿</span><span id="tv">0</span></div>
+        <div class="tottwd" id="ttwd">≈ NT$0</div>
+      </div>
+      <div class="bdown">
+        <div class="br"><div class="brl on">活動小計</div><div class="brv" id="bacts">฿0</div></div>
+        <div class="br"><div class="brl">住宿估算 4晚</div><div class="brv dim">฿3,200–9,600</div></div>
+        <div class="br"><div class="brl">餐費估算 4天</div><div class="brv dim">฿1,600–3,200</div></div>
+        <div class="br"><div class="brl">市區交通</div><div class="brv dim">฿800–1,600</div></div>
+      </div>
+      <div class="slist" id="slist"><div class="sempty">點選左側活動加入行程</div></div>
+      <div class="fixbox">
+        <div class="fixlabel">另計固定費用</div>
+        <div class="fixrow"><span>來回機票（台灣 ↔ 清邁）</span><span>自行訂購</span></div>
+        <div class="fixrow"><span>機場接送</span><span>≈ ฿300–600</span></div>
+        <div class="fixrow"><span>購物 / 伴手禮</span><span>自費</span></div>
+      </div>
+      <button class="cta" id="ctabtn" onclick="copyPlan()">📋 複製行程摘要</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const SEL = {};
+const DATA = {
+  'c-gibbon':     { n:'🦧 Flight of the Gibbon 飛索',     p:7800,  u:'2人 (฿3,900×2)' },
+  'c-skyline':    { n:'⚡ Skyline Jungle Luge 天際線',     p:7000,  u:'2人 (฿3,500×2)' },
+  'c-pongyang':   { n:'🎢 Pongyang 叢林飛越樂園',          p:4400,  u:'2人 (฿2,200×2)' },
+  'c-atv':        { n:'🏍️ ATV + 瀑布 + 竹筏',             p:3000,  u:'2人 (฿1,500×2)' },
+  'c-elehalf':    { n:'🐘 倫理象園（半日）',               p:2800,  u:'2人 (฿1,400×2)' },
+  'c-doiint':     { n:'⛰️ 素帖山國家公園（含包車）',        p:3200,  u:'2人' },
+  'c-doisut':     { n:'🛕 素帖寺',                        p:400,   u:'2人' },
+  'c-monkchat':   { n:'🙏 Monk Chat 僧侶交流',             p:0,     u:'免費' },
+  'c-wumong':     { n:'🌿 悟孟寺',                        p:0,     u:'免費' },
+  'c-oldwalk':    { n:'☕ 古城咖啡廳散步',                 p:0,     u:'免費' },
+  'c-jingjai':    { n:'🎨 真心市集',                      p:0,     u:'免費' },
+  'c-sunday':     { n:'🏮 週日夜市',                      p:0,     u:'免費' },
+  'c-wualai':     { n:'🏺 週六夜市',                      p:0,     u:'免費' },
+  'c-thaidress':  { n:'👘 Baan Orjao 泰服 + 攝影師',       p:3500,  u:'2人' },
+  'c-cooking':    { n:'🍜 泰式料理課',                    p:2400,  u:'2人' },
+  'c-silver':     { n:'⚙️ 銀飾手作工坊',                  p:1200,  u:'2人' },
+  'c-umbrella':   { n:'☂️ 紙傘彩繪 DIY',                  p:600,   u:'2人' },
+  'c-soapflower': { n:'🌺 香皂花雕刻 DIY',                p:800,   u:'2人' },
+  'c-elefull':    { n:'🐘 倫理象園全日（含竹筏）',          p:4200,  u:'2人 (฿2,100×2)' },
+};
+const MUTEX_JUNGLE = ['c-gibbon','c-skyline','c-pongyang'];
+
+function tog(id) {
+  const el = document.getElementById(id);
+  if (SEL[id]) { el.classList.remove('sel'); delete SEL[id]; }
+  else {
+    if (MUTEX_JUNGLE.includes(id)) MUTEX_JUNGLE.forEach(m => { if(m!==id){document.getElementById(m).classList.remove('sel'); delete SEL[m];} });
+    el.classList.add('sel'); SEL[id] = DATA[id];
+  }
+  render();
+}
+
+function render() {
+  let tot = 0;
+  const items = Object.values(SEL);
+  items.forEach(v => tot += v.p);
+  document.getElementById('tv').textContent = tot.toLocaleString();
+  document.getElementById('ttwd').textContent = '≈ NT$'+Math.round(tot*.9).toLocaleString();
+  document.getElementById('bacts').textContent = '฿'+tot.toLocaleString();
+  const el = document.getElementById('totnum');
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  const list = document.getElementById('slist');
+  if (!items.length) { list.innerHTML = '<div class="sempty">點選左側活動加入行程</div>'; return; }
+  list.innerHTML = items.map(v=>`<div class="si"><div class="sd"></div><span>${v.n}</span><span class="sp">${v.p>0?'฿'+v.p.toLocaleString():'免費'}</span></div>`).join('');
+}
+
+function sw(day) {
+  document.querySelectorAll('.day-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.dsw').forEach(b=>b.classList.remove('on'));
+  document.getElementById('p-'+day).classList.add('active');
+  document.querySelector('.nav-tab.d-'+day).classList.add('active');
+  document.querySelector('.dsw.'+day).classList.add('on');
+}
+
+function copyPlan() {
+  const items = Object.values(SEL);
+  let t = '🇹🇭 清邁 4–5 天行程規劃\n═══════════════\n\n';
+  let tot = 0;
+  if(!items.length){t+='（尚未選擇行程）';}
+  else{ items.forEach(v=>{t+=v.n+'\n  費用：'+(v.p>0?'฿'+v.p.toLocaleString()+' / '+v.u:'免費')+'\n\n';tot+=v.p;}); }
+  t+='───────────────\n活動費用合計：฿'+tot.toLocaleString()+' ／ ≈ NT$'+Math.round(tot*.9).toLocaleString()+'\n（另計住宿、餐費、交通、機票）\n\n📌 預訂：Klook / KKday';
+  navigator.clipboard.writeText(t).then(()=>{
+    const b=document.getElementById('ctabtn');
+    b.textContent='✓ 已複製！'; b.classList.add('ok');
+    setTimeout(()=>{b.textContent='📋 複製行程摘要';b.classList.remove('ok');},2200);
+  });
+}
+</script>
+</body>
+</html>
